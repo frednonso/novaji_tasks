@@ -62,8 +62,9 @@ class CBNCircularsScraper {
         
         
         foreach ($data as $item) {
-            
-            $pdfUrl = 'https://www.cbn.gov.ng' . $item['link'];
+            // URL-encode the path to handle spaces and special characters
+            $encodedPath = str_replace(' ', '%20', $item['link']);
+            $pdfUrl = 'https://www.cbn.gov.ng' . $encodedPath;
             
             $circulars[] = [
                 'ref_no' => $item['refNo'] ?? '',
@@ -81,6 +82,25 @@ class CBNCircularsScraper {
 
     
     private function fetchURL($url) {
+        // Parse and properly encode the URL to handle spaces and special characters
+        $parsedUrl = parse_url($url);
+        if (isset($parsedUrl['path'])) {
+            // Encode each path segment while preserving the path structure
+            $pathParts = explode('/', $parsedUrl['path']);
+            $encodedParts = array_map('rawurlencode', $pathParts);
+            $parsedUrl['path'] = implode('/', $encodedParts);
+            
+            // Reconstruct the URL
+            $url = $parsedUrl['scheme'] . '://' . $parsedUrl['host'];
+            if (isset($parsedUrl['port'])) {
+                $url .= ':' . $parsedUrl['port'];
+            }
+            $url .= $parsedUrl['path'];
+            if (isset($parsedUrl['query'])) {
+                $url .= '?' . $parsedUrl['query'];
+            }
+        }
+        
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
